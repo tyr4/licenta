@@ -113,7 +113,7 @@ TextureImporter:
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
       spriteID: a95b85216bb057a60800000000000000
       internalID: 7671050416915264922
@@ -4376,7 +4376,7 @@ TextureImporter:
         width: 32
         height: 32
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -4405,6 +4405,7 @@ TextureImporter:
       - key: SpriteEditor.SliceSettings
         value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":32.0,"y":32.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
+      COLLISION: -428104823
       RED_BLUE_grass_base_tiles_coloured_0: 7671050416915264922
       RED_BLUE_grass_base_tiles_coloured_1: 854300234
       RED_BLUE_grass_base_tiles_coloured_10: 94223698
@@ -4462,7 +4463,6 @@ TextureImporter:
       RED_BLUE_grass_base_tiles_coloured_147: 2145450363
       RED_BLUE_grass_base_tiles_coloured_148: -1178450539
       RED_BLUE_grass_base_tiles_coloured_149: -478445113
-      RED_BLUE_grass_base_tiles_coloured_15: -428104823
       RED_BLUE_grass_base_tiles_coloured_150: 1674216040
       RED_BLUE_grass_base_tiles_coloured_151: -196953375
       RED_BLUE_grass_base_tiles_coloured_152: 1308054329

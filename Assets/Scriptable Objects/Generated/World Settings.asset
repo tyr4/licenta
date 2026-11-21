@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorldGenerationSettings
   seed: 1
-  chunkSize: 128
-  octaves: 4
+  chunkSize: 256
+  octaves: 2
   lacunarity: 2
   gain: 0.5
-  frequency: 0.086
+  frequency: 0.029
   tileThreshold: 0.5

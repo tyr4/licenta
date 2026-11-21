@@ -1,0 +1,89 @@
+// Each #kernel tells which function to compile; you can have many kernels
+#pragma kernel Bake
+
+// Create a RenderTexture with enableRandomWrite flag and set it
+// with cs.SetTexture
+
+RWTexture2DArray<float> _Out;     // slice = palette
+float4 _ZoneRect[256];
+float4 _ZoneStyle[256];           // x strength, y scale, z palette, w softness
+int _ZoneCount;
+int _PaletteCount;
+float4 _MaskWorld;                // xy world min, zw world size
+int2 _Size;
+
+int _Seed;
+
+uint PCG(uint v)
+{
+    uint state = v * 747796405u + 2891336287u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+float2 GradientAt(int2 cell)
+{
+    uint h = PCG(PCG((uint)cell.x + (uint)_Seed) + (uint)cell.y);
+    float angle = (h & 0xFFFFu) * (6.28318530718 / 65535.0);
+    return float2(cos(angle), sin(angle));
+}
+
+// returns roughly -1..1
+float GradientNoise(float2 p)
+{
+    int2 i = (int2)floor(p);
+    float2 f = p - (float2)i;
+    float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);   // quintic fade
+
+    float a = dot(GradientAt(i),               f);
+    float b = dot(GradientAt(i + int2(1, 0)),  f - float2(1, 0));
+    float c = dot(GradientAt(i + int2(0, 1)),  f - float2(0, 1));
+    float d = dot(GradientAt(i + int2(1, 1)),  f - float2(1, 1));
+
+    return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y) * 1.4142;
+}
+
+// 4 octaves, rotated each time, normalized to roughly -1..1
+float Fbm(float2 p)
+{
+    const float2x2 rot = float2x2(0.8, -0.6, 0.6, 0.8);
+    float sum = 0.0, amp = 0.5, norm = 0.0;
+    for (int o = 0; o < 4; o++)
+    {
+        sum  += amp * GradientNoise(p);
+        norm += amp;
+        p = mul(rot, p) * 2.03;
+        amp *= 0.5;
+    }
+    return sum / norm;
+}
+
+[numthreads(8, 8, 1)]
+void Bake(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= (uint)_Size.x || id.y >= (uint)_Size.y) return;
+    
+    float2 world = _MaskWorld.xy + ((float2)id.xy + 0.5) / (float2)_Size * _MaskWorld.zw;
+    
+    float pm[16];
+    for (int k = 0; k < 16; k++) pm[k] = 0;
+    
+    for (int i = 0; i < _ZoneCount; i++)
+    {
+        float4 rect = _ZoneRect[i];
+        float4 style = _ZoneStyle[i];
+        
+        float2 a = world - rect.xy;
+        float2 b = rect.zw - world;
+        float e = min(min(a.x, a.y), min(b.x, b.y));
+        e += Fbm(world /  max(style.y, 0.01) + i * 17.0) * style.x;
+        
+        int p = (int)style.z;
+        pm[p] = max (pm[p], smoothstep(0.0, max(style.w, 0.001), e));
+    }
+    
+    for (int p2 = 0; p2 < _PaletteCount; p2++)
+    {
+        _Out[uint3(id.xy, p2)] = pm[p2];
+    }
+}

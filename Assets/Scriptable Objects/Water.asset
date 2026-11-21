@@ -16,4 +16,5 @@ MonoBehaviour:
   matR: {fileID: 2800000, guid: c4ca5365ea579c5499e0878a9aa826a7, type: 3}
   matG: {fileID: 2800000, guid: d97503a3ecd8bc54ba561de4f338ac40, type: 3}
   matB: {fileID: 2800000, guid: c4ca5365ea579c5499e0878a9aa826a7, type: 3}
-  textureScale: 0.05
+  hasCollision: 1
+  textureScale: 0.051

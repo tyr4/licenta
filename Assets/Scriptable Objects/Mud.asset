@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Mud
   m_EditorClassIdentifier: Assembly-CSharp::Palette
   paletteName: Mud cica
-  matR: {fileID: 2800000, guid: de3edda285b70b74293b88de1c5aad3d, type: 3}
-  matG: {fileID: 2800000, guid: de3edda285b70b74293b88de1c5aad3d, type: 3}
+  matR: {fileID: 2800000, guid: 1d058e5de1916ee4da849f5e4bb25bac, type: 3}
+  matG: {fileID: 2800000, guid: 1d058e5de1916ee4da849f5e4bb25bac, type: 3}
   matB: {fileID: 2800000, guid: 98f2ff53db44c3344923f5831735a6e6, type: 3}
-  textureScale: 0.05
+  textureScale: 0.15

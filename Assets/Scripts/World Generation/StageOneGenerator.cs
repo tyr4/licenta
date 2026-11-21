@@ -1,27 +1,50 @@
-﻿using System.Text;
+﻿using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
 public class StageOneGenerator : MonoBehaviour
 {
-    [SerializeField] private WorldGenerationSettings settings;
+    [Header("Tilemap Settings")]
+    [SerializeField] private Tilemap collisionTilemap;
     [SerializeField] private RuleTile pathTile;
     [SerializeField] private TileBase baseTile;
+    [SerializeField] private TileBase collisionTile;
     
+    [Header("World Generation Settings")]
+    [SerializeField] private WorldGenerationSettings settings;
+
     private BaseGenerator _generator;
     private Tilemap _tilemap;
-    private TileType[,] _values;
+    private TileType[,] _tileValues;
+    private bool[,] _collisionValues;
+    private GroundZones _groundZones;
 
     private const int FixPassesLimit = 50;
     private const int GlobalPassesLimit = 100;
 
-    private void Start()
+    private void Awake()
     {
         _generator = new BaseGenerator(settings);
         _tilemap = GetComponent<Tilemap>();
-        _values = new TileType[settings.chunkSize, settings.chunkSize];
+        _groundZones = GetComponent<GroundZones>();
+        
+        _tileValues = new TileType[settings.chunkSize, settings.chunkSize];
+        _collisionValues = new bool[settings.chunkSize, settings.chunkSize];
+    }
+    
+    private void Start()
+    {
+        if (_groundZones)
+            _groundZones.OnGroundZonesUpdated += ApplyCollisionToTilemap;
         
         GenerateMatrix();
+    }
+
+    private void OnDestroy()
+    {
+        if (_groundZones)
+            _groundZones.OnGroundZonesUpdated -= ApplyCollisionToTilemap;
     }
 
     private void GenerateMatrix()
@@ -34,7 +57,7 @@ public class StageOneGenerator : MonoBehaviour
             for (int x = -half; x < half; x++)
             {
                 var value = _generator.GetBaseTile(x, y);
-                _values[y + half, x + half] = value;
+                _tileValues[y + half, x + half] = value;
             }
         }
 
@@ -91,7 +114,7 @@ public class StageOneGenerator : MonoBehaviour
         {
             for (int j = 0; j < size; j++)
             {
-                sb.Append($"{(_values[i, j] == TileType.Dirt? 1 : 0)} ");
+                sb.Append($"{(_tileValues[i, j] == TileType.Dirt? 1 : 0)} ");
             }
 
             sb.Append("\n");
@@ -120,30 +143,30 @@ public class StageOneGenerator : MonoBehaviour
             for (int x = 0; x < size; x++)
             {
 
-                var current = _values[y, x];
+                var current = _tileValues[y, x];
                 var opposite = current == TileType.Grass ? TileType.Dirt : TileType.Grass;
                 
                 bool horizontalAxis = x > 0 && x < size - 1 
-                                      && _values[y, x - 1] == opposite
-                                      && _values[y, x + 1] == opposite;
+                                      && _tileValues[y, x - 1] == opposite
+                                      && _tileValues[y, x + 1] == opposite;
 
                 bool verticalAxis = y > 0 && y < size - 1
-                                    && _values[y - 1, x] == opposite
-                                    && _values[y + 1, x] == opposite;
+                                    && _tileValues[y - 1, x] == opposite
+                                    && _tileValues[y + 1, x] == opposite;
 
                 if (!horizontalAxis && !verticalAxis) continue;
                 
                 bool wouldBreakHorizontalAxis = horizontalAxis && y > 0 && y < size - 1
-                                                && _values[y - 1, x] == current
-                                                && _values[y + 1, x] == current;
+                                                && _tileValues[y - 1, x] == current
+                                                && _tileValues[y + 1, x] == current;
 
                 bool wouldBreakVerticalAxis = verticalAxis && x > 0 && x < size - 1
-                                              && _values[y, x - 1] == current
-                                              && _values[y, x + 1] == current;
+                                              && _tileValues[y, x - 1] == current
+                                              && _tileValues[y, x + 1] == current;
 
                 if (wouldBreakVerticalAxis || wouldBreakHorizontalAxis) continue;
 
-                _values[y, x] = opposite;
+                _tileValues[y, x] = opposite;
                 changed = true;
             }
         }
@@ -160,54 +183,54 @@ public class StageOneGenerator : MonoBehaviour
         {
             for (int x = 1; x < size - 1; x++)
             {
-                var current = _values[y, x];
+                var current = _tileValues[y, x];
                 var opposite = current == TileType.Grass ? TileType.Dirt : TileType.Grass;
 
-                bool diagonal = _values[y - 1, x - 1] == opposite 
-                                && _values[y + 1, x + 1] == opposite
-                                && _values[y - 1, x + 1] == current
-                                && _values[y + 1, x - 1] == current;
+                bool diagonal = _tileValues[y - 1, x - 1] == opposite 
+                                && _tileValues[y + 1, x + 1] == opposite
+                                && _tileValues[y - 1, x + 1] == current
+                                && _tileValues[y + 1, x - 1] == current;
 
-                bool diagonalMirrored = _values[y - 1, x + 1] == opposite
-                                        && _values[y + 1, x - 1] == opposite
-                                        && _values[y - 1, x - 1] == current
-                                        && _values[y + 1, x + 1] == current;
+                bool diagonalMirrored = _tileValues[y - 1, x + 1] == opposite
+                                        && _tileValues[y + 1, x - 1] == opposite
+                                        && _tileValues[y - 1, x - 1] == current
+                                        && _tileValues[y + 1, x + 1] == current;
 
-                bool lineVertical = _values[y + 1, x] == current
-                                    && _values[y, x - 1] == opposite
-                                    && _values[y, x + 1] == opposite
-                                    && _values[y + 1, x - 1] == opposite
-                                    && _values[y + 1, x + 1] == opposite;
+                bool lineVertical = _tileValues[y + 1, x] == current
+                                    && _tileValues[y, x - 1] == opposite
+                                    && _tileValues[y, x + 1] == opposite
+                                    && _tileValues[y + 1, x - 1] == opposite
+                                    && _tileValues[y + 1, x + 1] == opposite;
 
-                bool lineHorizontal = _values[y, x - 1] == current
-                                      && _values[y - 1, x] == opposite
-                                      && _values[y + 1, x] == opposite
-                                      && _values[y - 1, x - 1] == opposite
-                                      && _values[y + 1, x - 1] == opposite;
+                bool lineHorizontal = _tileValues[y, x - 1] == current
+                                      && _tileValues[y - 1, x] == opposite
+                                      && _tileValues[y + 1, x] == opposite
+                                      && _tileValues[y - 1, x - 1] == opposite
+                                      && _tileValues[y + 1, x - 1] == opposite;
                 
                 if (diagonal)
                 {
-                    _values[y - 1, x - 1] = current;
-                    _values[y + 1, x + 1] = current;
+                    _tileValues[y - 1, x - 1] = current;
+                    _tileValues[y + 1, x + 1] = current;
                     changed = true;
                 }
                 else if (diagonalMirrored)
                 {
-                    _values[y - 1, x + 1] = current;
-                    _values[y + 1, x - 1] = current;
+                    _tileValues[y - 1, x + 1] = current;
+                    _tileValues[y + 1, x - 1] = current;
                     changed = true;
                 }
 
                 if (lineVertical)
                 {
-                    _values[y, x] = opposite;
-                    _values[y + 1, x] = opposite;
+                    _tileValues[y, x] = opposite;
+                    _tileValues[y + 1, x] = opposite;
                     changed = true;
                 }
                 else if (lineHorizontal)
                 {
-                    _values[y, x] = opposite;
-                    _values[y, x - 1] = opposite;
+                    _tileValues[y, x] = opposite;
+                    _tileValues[y, x - 1] = opposite;
                     changed = true;
                 }
             }
@@ -219,15 +242,20 @@ public class StageOneGenerator : MonoBehaviour
     private void ApplyToTilemap()
     {
         var half = settings.chunkSize / 2;
-
+        var positions = new List<Vector3Int>();
+        var tiles = new List<TileBase>();
+            
         for (int y = -half; y < half; y++)
         {
             for (int x = -half; x < half; x++)
             {
                 var tilePos = new Vector3Int(x, y, 0);
-                _tilemap.SetTile(tilePos, GetTileByValue(_values[y + half, x + half]));
+                positions.Add(tilePos);
+                tiles.Add(GetTileByValue(_tileValues[y + half, x + half]));
             }
         }
+        
+        _tilemap.SetTiles(positions.ToArray(), tiles.ToArray());
     }
 
     private void PadTilemap()
@@ -255,5 +283,45 @@ public class StageOneGenerator : MonoBehaviour
                 _tilemap.SetTile(pos, GetTileByValue(TileType.Dirt));
             }
         }
+    }
+
+    private void PopulateCollisionMatrix()
+    {
+        var half = settings.chunkSize / 2;
+        
+        for (int y = -half; y < half; y++)
+        {
+            for (int x = -half; x < half; x++)
+            {
+                var tilePos = _tilemap.GetCellCenterWorld(new Vector3Int(x, y, 0));
+                var shouldHaveCollision = _groundZones.SampleMask(tilePos);
+                
+                _collisionValues[y + half, x + half] = shouldHaveCollision;
+            }
+        }
+    }
+    
+    private void ApplyCollisionToTilemap()
+    {
+        var half = settings.chunkSize / 2;
+        var positions = new List<Vector3Int>();
+        var tiles = new List<TileBase>();
+        
+        PopulateCollisionMatrix();
+
+        collisionTilemap.ClearAllTiles();
+        for (int y = -half; y < half; y++)
+        {
+            for (int x = -half; x < half; x++)
+            {
+                if (!_collisionValues[y + half, x + half]) continue;
+                
+                var pos = new Vector3Int(x, y, 0); 
+                positions.Add(pos);
+                tiles.Add(collisionTile);
+            }
+        }
+        
+        collisionTilemap.SetTiles(positions.ToArray(), tiles.ToArray());
     }
 }

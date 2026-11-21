@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 619bb74cde401f8498a90be722d3c82d, type: 3}
   m_Name: NoiseSettings
   m_EditorClassIdentifier: Assembly-CSharp::NoiseSettings
-  noiseStrength: 11.8
-  noiseScale: 12.9
-  softness: 5.77
+  noiseStrength: 12
+  noiseScale: 18.3
+  softness: 1.75
