@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -10,6 +11,7 @@ public class StageOneGenerator : MonoBehaviour
     [SerializeField] private RuleTile pathTile;
     [SerializeField] private TileBase baseTile;
     [SerializeField] private TileBase collisionTile;
+    [SerializeField] private GameObject prefabContainer;
     
     [Header("World Generation Settings")]
     [SerializeField] private WorldGenerationSettings settings;
@@ -22,6 +24,8 @@ public class StageOneGenerator : MonoBehaviour
 
     private const int FixPassesLimit = 50;
     private const int GlobalPassesLimit = 100;
+    
+    public static event Action OnTilemapGenerationFinished;
 
     private void Awake()
     {
@@ -103,6 +107,9 @@ public class StageOneGenerator : MonoBehaviour
 
         ApplyToTilemap();
         PadTilemap();
+        
+        OnTilemapGenerationFinished?.Invoke();
+        Debug.Log("invoked tilemap generation finished");
     }
 
     private void PrintMatrix()
@@ -323,5 +330,26 @@ public class StageOneGenerator : MonoBehaviour
         }
         
         collisionTilemap.SetTiles(positions.ToArray(), tiles.ToArray());
+    }
+
+    public BoundingBox GetWorldSize()
+    {
+        if (_tilemap == null) _tilemap = GetComponent<Tilemap>();
+        var size = settings.chunkSize;
+        // since the tilemap usually sits at (0, 0) this isnt required
+        // optionally, add 2 on all sides because of the last tilemap correction step
+        Vector2 offset = _tilemap.transform.position;
+
+        return new BoundingBox(offset, size, size);
+    }
+
+    public Vector2 GetTilemapOffset()
+    {
+        return _tilemap.transform.position;
+    }
+
+    public GameObject GetPrefabContainer()
+    {
+        return prefabContainer;
     }
 }

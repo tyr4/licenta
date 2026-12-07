@@ -1,0 +1,106 @@
+﻿using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class PointSampler
+{
+    private float _minSeparation;
+    private float _mean, _variance;
+    private PositionSampling _method;
+
+    private List<SpawnedBounds> _existingBounds;
+    private List<SpawnedBounds> _spawnedBounds = new(); 
+    
+    public RNG rng;
+
+    public PointSampler(RNG rng, List<SpawnedBounds> existingBounds, PositionSampling method = PositionSampling.Uniform, float mean = 0.5f,
+        float variance = 0.05f, float minSeparation = 0)
+    {
+        this.rng = rng;
+        _existingBounds = existingBounds;
+        _method = method;
+        _minSeparation = minSeparation;
+        _mean = mean;
+        _variance = variance;
+    }
+
+    public static PointSampler ForRule(SpawnRule rule, RNG rng, List<SpawnedBounds> existingBounds)
+    {
+        return new PointSampler(rng, existingBounds, rule.pointSamplingMethod, rule.mean, rule.variance, 
+            rule.SamplingPoisson? rule.minimumSeparation : 0f);
+    }
+    
+    public Vector2 SimulateInsideBounds(IBounds bounds, int depth = 0, Func<Vector2, bool> accept = null)
+    {
+        int maxTries = 100;
+        Vector2 pos;
+
+        for (int tries = 0; tries < maxTries; tries++)
+        {
+            pos = SimulatePointInsideBox(bounds);
+
+            if (accept != null && !accept(pos)) continue;
+            if (ShouldSkipPoint(pos, bounds, depth)) continue;
+
+            return pos;
+        }
+        
+        Debug.LogError($"Reached maximum tries, spawning inside bounds");
+        return Vector2.zero;
+    }
+
+    private bool ShouldSkipPoint(Vector2 pos, IBounds bounds, int depth)
+    {
+        // not inside the specified bounds
+        if (!bounds.Contains(pos)) return true;
+        
+        // poisson sampling min dist requirement
+        if (!MinPoissonDistanceCriteria(pos)) return true;
+        
+        return false;
+    }
+
+    private bool MinPoissonDistanceCriteria(Vector2 pos)
+    {
+        if (_minSeparation <= 0) return true;
+        
+        var minSquared = _minSeparation * _minSeparation;
+        foreach (var existing in _existingBounds)
+        {
+            var dist = (pos - existing.bounds.GetCenter()).sqrMagnitude;
+            if (dist <= minSquared)
+            {
+                Debug.Log($"min dist {pos} {dist} {minSquared}");
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private Vector2 GetPositionByDistribution(PositionSampling method)
+    {
+        switch (method)
+        {
+            case PositionSampling.None:
+            case PositionSampling.PoissonDisk:
+            case PositionSampling.Uniform:
+                return rng.NextXYFloat();
+            
+            case PositionSampling.Normal:
+                return rng.NextXYNormal(_mean, _variance);
+            
+            default:
+                throw new ArgumentOutOfRangeException(nameof(method), method, null);
+        }
+    }
+
+    private Vector2 SimulatePointInsideBox(IBounds bounds)
+    {
+        var pos = GetPositionByDistribution(_method);
+        var box = bounds.EncaseInRectangle();
+        
+        pos = box.min + pos * (box.max - box.min);
+        return pos;
+    }
+}

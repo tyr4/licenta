@@ -1,6 +1,6 @@
 ﻿using System;
 
-public sealed class SimplexNoise
+public class SimplexNoise
 {
     private readonly byte[] _perm = new byte[512];
 

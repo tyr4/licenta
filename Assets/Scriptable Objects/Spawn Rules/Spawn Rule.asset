@@ -1,0 +1,234 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f911e621914f17bbdc76019c3ad4ae, type: 3}
+  m_Name: Spawn Rule
+  m_EditorClassIdentifier: Assembly-CSharp::SpawnRuleset
+  spawnRules:
+  - ruleDescription: 
+    priority: 0
+    useAnchors: 1
+    anchorFilter: 0
+    anchorAmount: 0
+    anchors:
+    - ignoreDepth: 0
+      type: 3
+      direction: 2
+      width: 91.5
+      height: 97.6
+      radius: 0
+      offset: {x: 0, y: 0}
+    action: 3
+    prefabs: []
+    pointSamplingMethod: 0
+    spawnCount: 0
+    minimumSeparation: 0
+    mean: 0
+    variance: 0
+    possibleZoneChoices: []
+    useComboRule: 1
+    comboRules:
+    - rid: 7766440641679065177
+  - ruleDescription: baga apa in colt sau cevaff
+    priority: 12
+    useAnchors: 1
+    anchorFilter: 4
+    anchorAmount: 0
+    anchors:
+    - ignoreDepth: 0
+      type: 3
+      direction: 1
+      width: 60
+      height: 50
+      radius: 5.32
+      offset: {x: 0, y: 0}
+    action: 3
+    prefabs:
+    - {fileID: 575641676749329088, guid: 467df85f35e05ee49b34eb0914156b76, type: 3}
+    - {fileID: 4218351449655133994, guid: 7cc2f63e7f419c84c9f2c093a2466635, type: 3}
+    - {fileID: 6700251550205631837, guid: 3458bc35917ed0b47abf00aca511b8f8, type: 3}
+    pointSamplingMethod: 1
+    spawnCount: 33
+    minimumSeparation: 2
+    mean: 0
+    variance: 0
+    possibleZoneChoices:
+    - palette: {fileID: 11400000, guid: dfa0fb1cbb0f0a949a9145ff7144ad8c, type: 2}
+      noiseSettings: {fileID: 11400000, guid: 882ed6d844ac93f40af7101cf7c897e4, type: 2}
+    useComboRule: 1
+    comboRules:
+    - rid: 7766440541689217123
+    - rid: 7766440637715447899
+  - ruleDescription: 
+    priority: 0
+    useAnchors: 1
+    anchorFilter: 0
+    anchorAmount: 0
+    anchors:
+    - ignoreDepth: 0
+      type: 1
+      direction: 3
+      width: 44.5
+      height: 43.68
+      radius: 38.6
+      offset: {x: 80.9, y: 28.43}
+    action: 3
+    prefabs: []
+    pointSamplingMethod: 0
+    spawnCount: 0
+    minimumSeparation: 0
+    mean: 0
+    variance: 0
+    possibleZoneChoices: []
+    useComboRule: 1
+    comboRules:
+    - rid: 5616823341632454750
+  references:
+    version: 2
+    RefIds:
+    - rid: 5616823341632454750
+      type: {class: SpawnRule, ns: , asm: Assembly-CSharp}
+      data:
+        ruleDescription: 
+        priority: 0
+        useAnchors: 1
+        anchorFilter: 0
+        anchorAmount: 0
+        anchors:
+        - ignoreDepth: 0
+          type: 2
+          direction: 0
+          width: 35.6
+          height: 33.8
+          radius: 0
+          offset: {x: 0, y: 0}
+        action: 0
+        prefabs: []
+        pointSamplingMethod: 0
+        spawnCount: 0
+        minimumSeparation: 0
+        mean: 0
+        variance: 0
+        possibleZoneChoices: []
+        useComboRule: 0
+        comboRules: []
+    - rid: 7766440541689217123
+      type: {class: SpawnRule, ns: , asm: Assembly-CSharp}
+      data:
+        ruleDescription: baga obiecte pe apa
+        priority: 0
+        useAnchors: 1
+        anchorFilter: 0
+        anchorAmount: 0
+        anchors:
+        - ignoreDepth: 0
+          type: 3
+          direction: 0
+          width: 18.3
+          height: 16.8
+          radius: 11.25
+          offset: {x: 0, y: 0}
+        action: 3
+        prefabs: []
+        pointSamplingMethod: 0
+        spawnCount: 0
+        minimumSeparation: 0
+        mean: 0
+        variance: 0
+        possibleZoneChoices: []
+        useComboRule: 1
+        comboRules:
+        - rid: 7766440637715447900
+    - rid: 7766440637715447899
+      type: {class: SpawnRule, ns: , asm: Assembly-CSharp}
+      data:
+        ruleDescription: 
+        priority: 0
+        useAnchors: 1
+        anchorFilter: 0
+        anchorAmount: 0
+        anchors:
+        - ignoreDepth: 0
+          type: 3
+          direction: 0
+          width: 4.21
+          height: 4.43
+          radius: 10.95
+          offset: {x: -12.5, y: -12.3}
+        action: 3
+        prefabs: []
+        pointSamplingMethod: 0
+        spawnCount: 0
+        minimumSeparation: 0
+        mean: 0
+        variance: 0
+        possibleZoneChoices: []
+        useComboRule: 0
+        comboRules: []
+    - rid: 7766440637715447900
+      type: {class: SpawnRule, ns: , asm: Assembly-CSharp}
+      data:
+        ruleDescription: 
+        priority: 0
+        useAnchors: 1
+        anchorFilter: 0
+        anchorAmount: 0
+        anchors:
+        - ignoreDepth: 0
+          type: 0
+          direction: 1
+          width: 7.8
+          height: 8.72
+          radius: 4.68
+          offset: {x: 0, y: 0}
+        action: 3
+        prefabs: []
+        pointSamplingMethod: 0
+        spawnCount: 0
+        minimumSeparation: 0
+        mean: 0
+        variance: 0
+        possibleZoneChoices: []
+        useComboRule: 0
+        comboRules: []
+    - rid: 7766440641679065177
+      type: {class: SpawnRule, ns: , asm: Assembly-CSharp}
+      data:
+        ruleDescription: 
+        priority: 0
+        useAnchors: 1
+        anchorFilter: 4
+        anchorAmount: 0
+        anchors:
+        - ignoreDepth: 0
+          type: 4
+          direction: 0
+          width: 0.83
+          height: 1.29
+          radius: 26.6
+          offset: {x: -5, y: 0.1}
+        - ignoreDepth: 0
+          type: 1
+          direction: 0
+          width: 0.83
+          height: 1.29
+          radius: 14.4
+          offset: {x: 0, y: 0}
+        action: 3
+        prefabs: []
+        pointSamplingMethod: 0
+        spawnCount: 0
+        minimumSeparation: 0
+        mean: 0
+        variance: 0
+        possibleZoneChoices: []
+        useComboRule: 0
+        comboRules: []

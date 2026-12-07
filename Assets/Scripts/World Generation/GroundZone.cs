@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -8,27 +8,18 @@ using UnityEngine.Rendering;
 public class GroundZones : MonoBehaviour
 {
     private static readonly int ZoneTex = Shader.PropertyToID("_ZoneTex");
+    private static readonly int ZoneMaskTex = Shader.PropertyToID("_ZoneMaskTex");
     private static readonly int ZoneRect = Shader.PropertyToID("_ZoneRect");
-    private static readonly int MaskTex = Shader.PropertyToID("_ZoneMaskTex");
+    private static readonly int ZoneMaskWorld = Shader.PropertyToID("_MaskWorld");
     private static readonly int ZoneStyle = Shader.PropertyToID("_ZoneStyle");
     private static readonly int ZoneCount = Shader.PropertyToID("_ZoneCount");
+
     private static readonly int PaletteCount = Shader.PropertyToID("_PaletteCount");
     private static readonly int PaletteInfo = Shader.PropertyToID("_PaletteInfo");
-    private static readonly int MaskWorld = Shader.PropertyToID("_MaskWorld");
+   
     private static readonly int Size = Shader.PropertyToID("_Size");
     private static readonly int Out = Shader.PropertyToID("_Out");
 
-    [System.Serializable]
-    public class Zone
-    {
-        public int paletteIndex;
-
-        [Header("Rectangle (world coordinates")]
-        public Vector2 min, max;
-    
-        [Header("Blend")]
-        public NoiseSettings noiseSettings;
-    }
 
     [Header("Texture quality")]
     [SerializeField] private int textureSize = 512;
@@ -39,7 +30,6 @@ public class GroundZones : MonoBehaviour
     [SerializeField] private bool recomputeWhilePlaying;
     
     [Header("Zone Data")]
-    [SerializeField] private List<Palette> palettes = new();
     [SerializeField] private List<Zone> zones = new();
 
     private List<Zone> _filteredZones;    
@@ -115,7 +105,7 @@ public class GroundZones : MonoBehaviour
     
     private void Apply(bool forceRebuild)
     {
-        if (zones.Count == 0 || palettes.Count == 0)
+        if (zones.Count == 0)
         {
             Shader.SetGlobalFloat(ZoneCount, 0);
             return;
@@ -124,8 +114,11 @@ public class GroundZones : MonoBehaviour
         int sig = 17;
         int maskSig = 17;
 
-        _filteredPalettes = palettes.FindAll(p => p != null && p.matR && p.matG && p.matB);
-        _filteredZones = zones.FindAll(z => z != null && z.paletteIndex >= 0 && z.paletteIndex < _filteredPalettes.Count && z.noiseSettings);
+        _filteredZones = zones.FindAll(z => z != null&& z.noiseSettings);
+        _filteredPalettes = _filteredZones.Select(z => z.palette)
+                                          .Where(p => p && p.matR && p.matG && p.matB)
+                                          .Distinct()
+                                          .ToList();
 
         // handle exit cases
         if (_filteredPalettes.Count == 0 || zones.Count == 0)
@@ -145,6 +138,13 @@ public class GroundZones : MonoBehaviour
             _filteredPalettes = _filteredPalettes.GetRange(0, MaxPalettes);
         }
         
+        // set palette indexes
+        for (int i = 0; i < _filteredZones.Count; i++)
+        {
+            var zone = _filteredZones[i];
+            zone.paletteIndex = _filteredPalettes.IndexOf(zone.palette);
+        }
+        
         // recompute the signature and decide on updating the texture
         foreach (var zone in _filteredZones)
         {
@@ -152,10 +152,10 @@ public class GroundZones : MonoBehaviour
             var noise = zone.noiseSettings;
             
             sig = sig * 31 + palette.matR.GetInstanceID() * 7 + palette.matG.GetInstanceID() * 13 +  palette.matB.GetInstanceID();
-            maskSig = System.HashCode.Combine(maskSig, zone.paletteIndex, zone.min, zone.max, noise.noiseStrength,
+            maskSig = HashCode.Combine(maskSig, zone.paletteIndex, zone.min, zone.max, noise.noiseStrength,
                 noise.noiseScale, noise.softness);
         }
-        maskSig = System.HashCode.Combine(maskSig, texelsPerUnit, _filteredPalettes.Count);
+        maskSig = HashCode.Combine(maskSig, texelsPerUnit, _filteredPalettes.Count);
         
         if (forceRebuild || _textures == null || sig != _signature)
         {
@@ -192,7 +192,7 @@ public class GroundZones : MonoBehaviour
         Shader.SetGlobalFloat(ZoneCount, _filteredZones.Count);
         Shader.SetGlobalFloat(PaletteCount, _filteredPalettes.Count);
         
-        Shader.SetGlobalVectorArray(ZoneStyle, style);
+        // Shader.SetGlobalVectorArray(ZoneStyle, style);
         Shader.SetGlobalVectorArray(PaletteInfo, info);
     }
 
@@ -258,7 +258,7 @@ public class GroundZones : MonoBehaviour
         bakeShader.SetInt(ZoneCount, zoneCount);
         bakeShader.SetInt(PaletteCount, paletteCount);
         
-        bakeShader.SetVector(MaskWorld, new Vector4(_worldMin.x, _worldMin.y, _worldSize.x, _worldSize.y));
+        bakeShader.SetVector(ZoneMaskWorld, new Vector4(_worldMin.x, _worldMin.y, _worldSize.x, _worldSize.y));
         bakeShader.SetInts(Size, _width, _height);
         
         bakeShader.SetTexture(kernel, Out, _maskRT);
@@ -285,8 +285,8 @@ public class GroundZones : MonoBehaviour
             OnGroundZonesUpdated?.Invoke();
         });
         
-        Shader.SetGlobalTexture(MaskTex, _maskRT);
-        Shader.SetGlobalVector(MaskWorld, new Vector4(_worldMin.x, _worldMin.y, _worldSize.x, _worldSize.y));
+        Shader.SetGlobalTexture(ZoneMaskTex, _maskRT);
+        Shader.SetGlobalVector(ZoneMaskWorld, new Vector4(_worldMin.x, _worldMin.y, _worldSize.x, _worldSize.y));
     }
 
     private void RebuildTexture(List<Palette> paletteList)
