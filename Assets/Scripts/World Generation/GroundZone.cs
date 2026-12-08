@@ -152,7 +152,7 @@ public class GroundZones : MonoBehaviour
             var noise = zone.noiseSettings;
             
             sig = sig * 31 + palette.matR.GetInstanceID() * 7 + palette.matG.GetInstanceID() * 13 +  palette.matB.GetInstanceID();
-            maskSig = HashCode.Combine(maskSig, zone.paletteIndex, zone.min, zone.max, noise.noiseStrength,
+            maskSig = HashCode.Combine(maskSig, zone.paletteIndex, zone.boundingBox.min, zone.boundingBox.max, noise.noiseStrength,
                 noise.noiseScale, noise.softness);
         }
         maskSig = HashCode.Combine(maskSig, texelsPerUnit, _filteredPalettes.Count);
@@ -207,8 +207,8 @@ public class GroundZones : MonoBehaviour
 
         for (int i = 0; i < zoneCount; i++)
         {
-            low = Vector2.Min(low, _filteredZones[i].min);
-            high = Vector2.Max(high, _filteredZones[i].max);
+            low = Vector2.Min(low, _filteredZones[i].boundingBox.min);
+            high = Vector2.Max(high, _filteredZones[i].boundingBox.max);
             margin = Mathf.Max(margin, 1.0f * styles[i].x + styles[i].w + 2f);
         }
 
@@ -246,9 +246,9 @@ public class GroundZones : MonoBehaviour
         var rects = new Vector4[MaxZones];
         for (int i = 0; i < zoneCount; i++)
         {
-            var zone = _filteredZones[i];
+            var box = _filteredZones[i].boundingBox;
             
-            rects[i] = new Vector4(zone.min.x, zone.min.y, zone.max.x, zone.max.y);
+            rects[i] = new Vector4(box.min.x, box.min.y, box.max.x, box.max.y);
         }
 
         int kernel = bakeShader.FindKernel("Bake");
@@ -333,16 +333,23 @@ public class GroundZones : MonoBehaviour
     
     private void OnDrawGizmosSelected()
     {
-        foreach (var z in zones)
+        foreach (var zone in zones)
         {
-            if (z == null) continue;
-            Vector2 c = (z.min + z.max) * 0.5f, s = z.max - z.min;
-            Gizmos.color = new Color(0.6f, 0.4f, 0.2f, 1f);
-            Gizmos.DrawWireCube(c, s);
-            Gizmos.color = new Color(0.6f, 0.4f, 0.2f, 0.4f);
+            if (zone == null) continue;
+            var box = zone.boundingBox;
 
-            if (!z.noiseSettings) continue;
-            Gizmos.DrawWireCube(c, s - Vector2.one * 2f * z.noiseSettings.softness);   // where the fade ends
+            var center = box.GetCenter();
+            var size = box.GetSize();
+            
+            // Gizmos.color = new Color(0.208f, 0.647f, 0.941f, 1f);
+
+            Gizmos.color = zone.palette.hasCollision ? Color.cyan : Color.red;
+            
+            Gizmos.DrawWireCube(center, size);
+            // Gizmos.color = new Color(0.427f, 0.663f, 0.82f, 0.4f);
+            //
+            // if (!zone.noiseSettings) continue;
+            // Gizmos.DrawWireCube(center, size - Vector2.one * 2f * zone.noiseSettings.softness);   // where the fade ends
         }
     }
 
@@ -370,7 +377,7 @@ public class GroundZones : MonoBehaviour
         var t = WorldToTexel(world);
         if (t.x < 0 || t.y < 0 || t.x >= _bytesWidth || t.y >= _bytesHeight) return false;
 
-        for (int i = 0; i < _filteredPalettes.Count; i++)
+        for (int i = _filteredPalettes.Count - 1; i >= 0; i--)
         {
             var value = _maskBytes[i][t.y * _bytesWidth + t.x] / 255f;
 
@@ -378,5 +385,17 @@ public class GroundZones : MonoBehaviour
         }
 
         return false;
+    }
+
+    public void AddZone(Zone zone)
+    {
+        zones.Add(zone);
+        // Apply(true);
+    }
+
+    public void ClearZones()
+    {
+        zones.Clear();
+        // Apply(true);
     }
 }

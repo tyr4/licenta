@@ -8,6 +8,9 @@ using UnityEngine.UIElements;
 [Serializable]
 public class SpawnRule
 {
+    [HideInInspector] private string _stableId;
+    public string StableId => _stableId;
+    
     public string ruleDescription;
     public int priority;
     
@@ -55,8 +58,14 @@ public class SpawnRule
     // ground zone action & parameters
     // chooses a random amount of zones to spawn, zoneCount times
     [TabGroup("Tab", "Actions")]
-    [Indent] [ShowIf(nameof(ActionGroundZone))] public List<ZoneSettings> possibleZoneChoices;
+    [Indent] [ShowIf(nameof(ActionGroundZone))] [MinMaxSlider(1, 100)] public Vector2Int zoneWidth;
 
+    [TabGroup("Tab", "Actions")]
+    [Indent] [ShowIf(nameof(ActionGroundZone))] [MinMaxSlider(1, 100)] public Vector2Int zoneHeight;
+    
+    [TabGroup("Tab", "Actions")]
+    [Indent] [ShowIf(nameof(ActionGroundZone))] public List<ZoneSettings> possibleZoneChoices;
+    
     // [HorizontalLine(0.812f, 0.153f, 0.153f)]
     [TabGroup("Tab", "Combo Rules")]
     public bool useComboRule;
@@ -109,4 +118,18 @@ public class SpawnRule
     {
         return pointSamplingMethod == PositionSampling.None;
     }
+    
+#if UNITY_EDITOR
+    public bool EnsureId(HashSet<string> used)
+    {
+        if (!string.IsNullOrEmpty(_stableId) && used.Add(_stableId)) return false;
+
+        do
+        {
+            _stableId = Guid.NewGuid().ToString("N");
+        } while (!used.Add(_stableId));
+
+        return true;
+    }
+#endif
 }

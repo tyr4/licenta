@@ -12,18 +12,22 @@ public class RulesetParser : MonoBehaviour
 {
     [SerializeField] private SpawnRuleset spawnRuleset;
     [SerializeField] private StageOneGenerator stageGenerator;
+    [SerializeField] private GroundZones groundZones;
     [SerializeField] private int seed; // TODO: change this from script sometime so its random
     [SerializeField] private bool useLabels;
     
-    // private List<SpawnRule> _spawnRules;
     private List<SpawnedBounds> _spawnedObjectBounds = new();
     private List<SpawnedBounds> _spawnedAnchorBounds = new();
-    // private List<IBounds> _cachedBounds;
+    private List<GameObject> _spawnedObjects = new();
+    
+    private List<SpawnedBounds> _gizmosBounds = new();
     private BoundingBox _globalWorldSize;
-    private List<SpawnedBounds> _gizmosBounds;
 
+    private int _lastSeed;
+    
     private void Awake()
     {
+        _lastSeed = seed;
         StageOneGenerator.OnTilemapGenerationFinished += OnTilemapGenerationFinished;
     }
 
@@ -32,19 +36,28 @@ public class RulesetParser : MonoBehaviour
         StageOneGenerator.OnTilemapGenerationFinished -= OnTilemapGenerationFinished;
     }
 
+    private void Update()
+    {
+        if (_lastSeed != seed)
+        {
+            _lastSeed = seed;
+            OnTilemapGenerationFinished();
+        }
+    }
+
     [Button]
     private void OnTilemapGenerationFinished()
     {
         // TODO: cleanup of spawned objects etc
+        ClearObjectsAndBounds();
         RunParser(spawnRuleset.spawnRules);
-        Debug.Log("ran parser");
+        // Debug.Log("ran parser");
     }
     
-    private List<SpawnedBounds> RunParser(List<SpawnRule> rules, IBounds context = null, bool skipAction = false, int depth = 0)
+    private void RunParser(List<SpawnRule> rules, IBounds context = null, bool skipAction = false, int depth = 0)
     {
         Random.InitState(seed);
         
-        var results = new List<SpawnedBounds>();
         if (context == null)
         {
             _globalWorldSize = GetGlobalWorldSize();
@@ -55,16 +68,17 @@ public class RulesetParser : MonoBehaviour
         foreach (var rule in rules)
         {
             if (rule == null) continue;
-            var anchorRng = RNG.Derive(seed, "anchor");
+            var salt = $"/{depth}/{rule.StableId}";
+            
+            var anchorRng = RNG.Derive(seed, "anchor" + salt);
+            var actionRng = RNG.Derive(seed, "action" + salt);
             
             var anchorBounds = ResolveAnchorBounds(rule, context, depth, anchorRng);
                 
             foreach (var bounds in anchorBounds)
             {
-                if (!skipAction) HandleAction(rule, bounds.bounds, depth);
+                if (!skipAction) HandleAction(rule, bounds.bounds, depth, actionRng);
                 
-                results.Add(bounds);
-
                 if (!rule.useComboRule) continue;
                 
                 if (rule.comboRules == null || rule.comboRules.Count == 0)
@@ -73,11 +87,9 @@ public class RulesetParser : MonoBehaviour
                     // continue;
                 }
                     
-                results.AddRange(RunParser(rule.comboRules, bounds.bounds, skipAction, depth + 1));
+                RunParser(rule.comboRules, bounds.bounds, skipAction, depth + 1);
             }
         }
-        
-        return results;
     }
     
     private List<SpawnedBounds> ResolveAnchorBounds(SpawnRule rule, IBounds context, int depth, RNG rng)
@@ -167,18 +179,13 @@ public class RulesetParser : MonoBehaviour
             return !OverlapsShape(shape, _spawnedAnchorBounds, depth);
         }
 
-        // IBounds ShapeAt(Vector2 center)
-        // {
-        //     return anchor.CreateShape(center);
-        // }
-
         var sampler = new PointSampler(rng, _spawnedAnchorBounds);
         var center = sampler.SimulateInsideBounds(context, depth, anchor.ignoreDepth? null : AcceptAnchor);
 
         return center;
     }
 
-    private void HandleAction(SpawnRule rule, IBounds bounds, int depth)
+    private void HandleAction(SpawnRule rule, IBounds bounds, int depth, RNG rng)
     {
         var count = rule.ActionLandmark? 1 : rule.spawnCount;
 
@@ -187,6 +194,10 @@ public class RulesetParser : MonoBehaviour
             case SpawnAction.SpawnPrefab:
             case SpawnAction.SpawnLandmark:
             {
+                if (rule.prefabs == null || rule.prefabs.Count == 0) return;
+                
+                var sampler = PointSampler.ForRule(rule, rng, _spawnedObjectBounds);
+                
                 for (int i = 0; i < count; i++)
                 {
                     // uniform mix of prefabs chosen
@@ -196,8 +207,10 @@ public class RulesetParser : MonoBehaviour
                     */
                     var choice = Random.Range(0, rule.prefabs.Count);
                     var prefab = rule.prefabs[choice];
-            
-                    SpawnPrefab(rule, prefab, bounds, depth);
+
+                    if (!prefab) continue;
+                    
+                    var spawned = SpawnPrefab(prefab, bounds, depth, sampler);
                 }
 
                 break;
@@ -205,37 +218,81 @@ public class RulesetParser : MonoBehaviour
 
             case SpawnAction.SpawnGroundZone:
             {
-                // ...
+                if (rule.possibleZoneChoices == null || rule.possibleZoneChoices.Count == 0) return;
+                
+                var sampler = PointSampler.ForRule(rule, rng);
+
+                for (int i = 0; i < count; i++)
+                {
+                    // uniform mix of zones chosen
+                    var choice = Random.Range(0, rule.possibleZoneChoices.Count);
+                    var zone = rule.possibleZoneChoices[choice];
+
+                    if (zone?.palette is null || !zone.noiseSettings) continue;
+                    SpawnZone(rule, zone, bounds, sampler);
+                }
 
                 break;
             }
 
             default:
             {
-                Debug.LogError($"Action {rule.action} is invalid");
+                // Debug.LogError($"Action {rule.action} is invalid");
                 return;
             }
         }
     }
 
-    private GameObject SpawnPrefab(SpawnRule rule, GameObject prefab, IBounds bounds, int depth)
+    private GameObject SpawnPrefab(GameObject prefab, IBounds bounds, int depth, PointSampler sampler)
     {
-        var sampling = rule.pointSamplingMethod;
-        // var spawnPoint = (Vector3)SimulateRandomPoint(sampling, bounds);
-        var spawnPoint = Vector2.zero; // TODO: CHANGE THIS
-        var container = stageGenerator.GetPrefabContainer();
-
-        var obj = Instantiate(prefab, spawnPoint,  Quaternion.identity, container.transform);
+        IBounds beforeSpawnBounds = null;
         
-        if (obj.TryGetComponent<ObjectBounds>(out var objectBounds))
+        if (prefab.TryGetComponent<ObjectBounds>(out var prefabBounds))
         {
-            var boundsType = objectBounds.GetBounds();
-            boundsType.AssignNewCenter(spawnPoint);
-            
-            _spawnedObjectBounds.Add(new SpawnedBounds(boundsType, depth));
+            beforeSpawnBounds = prefabBounds.GetBounds();
         }
         
-        return obj;
+        bool AcceptPrefab(Vector2 center)
+        {
+            if (beforeSpawnBounds == null) return false;
+            
+            var shape = beforeSpawnBounds.Clone();
+            shape.AssignNewCenter(center + shape.GetCenter());
+
+            return !stageGenerator.IsBlocked(shape) && !OverlapsShape(shape, _spawnedObjectBounds, depth);
+        }
+        
+        var spawnPoint = sampler.SimulateInsideBounds(bounds, depth, AcceptPrefab);
+        var container = stageGenerator.GetPrefabContainer();
+
+        // TODO: change rotation to the objects 3D export in 16 rotations
+        var spawned = Instantiate(prefab, spawnPoint, Quaternion.identity, container.transform);
+        if (spawned.TryGetComponent<ObjectBounds>(out var spawnedBounds))
+        {
+            var newBounds = spawnedBounds.GetBounds();
+            newBounds.AssignNewCenter(spawnPoint + newBounds.GetCenter());
+            
+            _spawnedObjectBounds.Add(new SpawnedBounds(newBounds, depth));
+        }
+        
+        _spawnedObjects.Add(spawned);
+        return spawned;
+    }
+
+    private void SpawnZone(SpawnRule rule, SpawnRule.ZoneSettings zoneSettings, IBounds bounds, PointSampler sampler)
+    {
+        Vector2Int widthRange = rule.zoneWidth;
+        Vector2Int heightRange = rule.zoneHeight;
+
+        var width = sampler.rng.Range(widthRange.x, widthRange.y);
+        var height = sampler.rng.Range(heightRange.x, heightRange.y);
+        var center = sampler.SimulateInsideBounds(bounds);
+        
+        var box = new BoundingBox(center, width, height);
+        var palette = zoneSettings.palette;
+        var noise = zoneSettings.noiseSettings;
+        
+        groundZones.AddZone(new Zone(palette, noise, box));
     }
 
     private bool OverlapsShape(IBounds shape, List<SpawnedBounds> spawnedBounds, int depth)
@@ -263,13 +320,13 @@ public class RulesetParser : MonoBehaviour
                                      || shape.Contains(new Vector2(existing.min.x, existing.max.y))
                                      ) && depth == spawned.depth;
 
-            Debug.Log($"EXISTING {existing.GetCenter()} DEPTH {spawned.depth} NEW {shape.GetCenter()} DEPTH {depth}");
-            Debug.Log($"EXISTING CONTAINS SHAPE CENTER {existing.Contains(shape.GetCenter())}");
+            // Debug.Log($"EXISTING {existing.GetCenter()} DEPTH {spawned.depth} NEW {shape.GetCenter()} DEPTH {depth}");
+            // Debug.Log($"EXISTING CONTAINS SHAPE CENTER {existing.Contains(shape.GetCenter())}");
             
             if (spawnedContainsNew || newContainsSpawned)
             {
-                Debug.Log($"{shape.GetCenter()} overlaps with {existing.GetCenter()} at depth {depth} (box depth {spawned.depth})\n" +
-                          $"new inside spawned: {spawnedContainsNew} spawned inside new: {newContainsSpawned}");
+                // Debug.Log($"{shape.GetCenter()} overlaps with {existing.GetCenter()} at depth {depth} (box depth {spawned.depth})\n" +
+                          // $"new inside spawned: {spawnedContainsNew} spawned inside new: {newContainsSpawned}");
                 return true;
             }
         }
@@ -311,8 +368,16 @@ public class RulesetParser : MonoBehaviour
     
     private void ClearObjectsAndBounds()
     {
+        foreach (Transform spawned in stageGenerator.GetPrefabContainer().transform)
+        {
+            if (Application.isPlaying) Destroy(spawned.gameObject);
+            else DestroyImmediate(spawned.gameObject);
+        }
+        
+        _spawnedObjects.Clear();
         _spawnedAnchorBounds.Clear();
         _spawnedObjectBounds.Clear();
+        groundZones.ClearZones();
     }
 
 #if UNITY_EDITOR
@@ -351,12 +416,14 @@ public class RulesetParser : MonoBehaviour
         if (_currentHash != hash)
         {
             ClearObjectsAndBounds();
-            _gizmosBounds = RunParser(spawnRuleset.spawnRules, skipAction: true);
             _currentHash = hash;
-            Debug.Log("recomputed gizmos");
-        }
 
-        if (_gizmosBounds == null || _gizmosBounds.Count == 0) return;
+            RunParser(spawnRuleset.spawnRules);
+
+            _gizmosBounds.Clear();
+            _gizmosBounds.AddRange(_spawnedAnchorBounds);
+            _gizmosBounds.AddRange(_spawnedObjectBounds);
+        }
         
         foreach (var obj in _gizmosBounds)
         {

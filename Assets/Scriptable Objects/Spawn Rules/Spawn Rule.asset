@@ -22,18 +22,25 @@ MonoBehaviour:
     - ignoreDepth: 0
       type: 3
       direction: 2
-      width: 91.5
-      height: 97.6
+      width: 89.3
+      height: 98.5
       radius: 0
       offset: {x: 0, y: 0}
-    action: 3
-    prefabs: []
-    pointSamplingMethod: 0
-    spawnCount: 0
+    action: 0
+    prefabs:
+    - {fileID: 3037040809661626095, guid: 86a6c90221112af448e794aec5a10f82, type: 3}
+    pointSamplingMethod: 1
+    spawnCount: 100
     minimumSeparation: 0
-    mean: 0
-    variance: 0
-    possibleZoneChoices: []
+    mean: 0.44
+    variance: 0.02
+    zoneWidth: {x: 8, y: 34}
+    zoneHeight: {x: 8, y: 34}
+    possibleZoneChoices:
+    - palette: {fileID: 11400000, guid: dfa0fb1cbb0f0a949a9145ff7144ad8c, type: 2}
+      noiseSettings: {fileID: 11400000, guid: 882ed6d844ac93f40af7101cf7c897e4, type: 2}
+    - palette: {fileID: 11400000, guid: 59f9c90213a25ec43bfa2547775162a9, type: 2}
+      noiseSettings: {fileID: 11400000, guid: 882ed6d844ac93f40af7101cf7c897e4, type: 2}
     useComboRule: 1
     comboRules:
     - rid: 7766440641679065177
@@ -50,7 +57,7 @@ MonoBehaviour:
       height: 50
       radius: 5.32
       offset: {x: 0, y: 0}
-    action: 3
+    action: 0
     prefabs:
     - {fileID: 575641676749329088, guid: 467df85f35e05ee49b34eb0914156b76, type: 3}
     - {fileID: 4218351449655133994, guid: 7cc2f63e7f419c84c9f2c093a2466635, type: 3}
@@ -60,6 +67,8 @@ MonoBehaviour:
     minimumSeparation: 2
     mean: 0
     variance: 0
+    zoneWidth: {x: 0, y: 0}
+    zoneHeight: {x: 0, y: 0}
     possibleZoneChoices:
     - palette: {fileID: 11400000, guid: dfa0fb1cbb0f0a949a9145ff7144ad8c, type: 2}
       noiseSettings: {fileID: 11400000, guid: 882ed6d844ac93f40af7101cf7c897e4, type: 2}
@@ -80,15 +89,45 @@ MonoBehaviour:
       height: 43.68
       radius: 38.6
       offset: {x: 80.9, y: 28.43}
-    action: 3
+    action: 0
     prefabs: []
     pointSamplingMethod: 0
     spawnCount: 0
     minimumSeparation: 0
     mean: 0
     variance: 0
+    zoneWidth: {x: 0, y: 0}
+    zoneHeight: {x: 0, y: 0}
     possibleZoneChoices: []
     useComboRule: 1
+    comboRules:
+    - rid: 5616823341632454750
+  - ruleDescription: apa pe toata mapa
+    priority: 5
+    useAnchors: 1
+    anchorFilter: 0
+    anchorAmount: 0
+    anchors:
+    - ignoreDepth: 0
+      type: 7
+      direction: 0
+      width: 257.1
+      height: 259.71
+      radius: 0
+      offset: {x: 0, y: 0}
+    action: 3
+    prefabs: []
+    pointSamplingMethod: 3
+    spawnCount: 148
+    minimumSeparation: 3
+    mean: 0.5
+    variance: 0.03
+    zoneWidth: {x: 12, y: 20}
+    zoneHeight: {x: 5, y: 12}
+    possibleZoneChoices:
+    - palette: {fileID: 11400000, guid: 59f9c90213a25ec43bfa2547775162a9, type: 2}
+      noiseSettings: {fileID: 11400000, guid: 882ed6d844ac93f40af7101cf7c897e4, type: 2}
+    useComboRule: 0
     comboRules:
     - rid: 5616823341632454750
   references:
@@ -117,6 +156,8 @@ MonoBehaviour:
         minimumSeparation: 0
         mean: 0
         variance: 0
+        zoneWidth: {x: 0, y: 0}
+        zoneHeight: {x: 0, y: 0}
         possibleZoneChoices: []
         useComboRule: 0
         comboRules: []
@@ -136,13 +177,15 @@ MonoBehaviour:
           height: 16.8
           radius: 11.25
           offset: {x: 0, y: 0}
-        action: 3
+        action: 0
         prefabs: []
         pointSamplingMethod: 0
         spawnCount: 0
         minimumSeparation: 0
         mean: 0
         variance: 0
+        zoneWidth: {x: 0, y: 0}
+        zoneHeight: {x: 0, y: 0}
         possibleZoneChoices: []
         useComboRule: 1
         comboRules:
@@ -163,13 +206,15 @@ MonoBehaviour:
           height: 4.43
           radius: 10.95
           offset: {x: -12.5, y: -12.3}
-        action: 3
+        action: 0
         prefabs: []
         pointSamplingMethod: 0
         spawnCount: 0
         minimumSeparation: 0
         mean: 0
         variance: 0
+        zoneWidth: {x: 0, y: 0}
+        zoneHeight: {x: 0, y: 0}
         possibleZoneChoices: []
         useComboRule: 0
         comboRules: []
@@ -196,6 +241,8 @@ MonoBehaviour:
         minimumSeparation: 0
         mean: 0
         variance: 0
+        zoneWidth: {x: 0, y: 0}
+        zoneHeight: {x: 0, y: 0}
         possibleZoneChoices: []
         useComboRule: 0
         comboRules: []
@@ -222,13 +269,16 @@ MonoBehaviour:
           height: 1.29
           radius: 14.4
           offset: {x: 0, y: 0}
-        action: 3
-        prefabs: []
-        pointSamplingMethod: 0
-        spawnCount: 0
+        action: 1
+        prefabs:
+        - {fileID: 3037040809661626095, guid: 86a6c90221112af448e794aec5a10f82, type: 3}
+        pointSamplingMethod: 2
+        spawnCount: 125
         minimumSeparation: 0
         mean: 0
         variance: 0
+        zoneWidth: {x: 0, y: 0}
+        zoneHeight: {x: 0, y: 0}
         possibleZoneChoices: []
         useComboRule: 0
         comboRules: []

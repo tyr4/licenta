@@ -308,7 +308,7 @@ public class StageOneGenerator : MonoBehaviour
         }
     }
     
-    private void ApplyCollisionToTilemap()
+    public void ApplyCollisionToTilemap()
     {
         var half = settings.chunkSize / 2;
         var positions = new List<Vector3Int>();
@@ -351,5 +351,32 @@ public class StageOneGenerator : MonoBehaviour
     public GameObject GetPrefabContainer()
     {
         return prefabContainer;
+    }
+    
+    public bool IsBlocked(IBounds bounds)
+    {
+        if (_collisionValues == null) return false;
+        
+        var box = bounds.EncaseInRectangle();
+
+        var min = collisionTilemap.WorldToCell(box.min);
+        var max = collisionTilemap.WorldToCell(box.max - new Vector2(0.001f, 0.001f));
+        var half = settings.chunkSize / 2;
+        
+        Debug.Log($"box {box} cell min {min} cell max {max} collision len {_collisionValues.Length}");
+        for (int y = min.y; y <= max.y; y++)
+        {
+            for (int x = min.x; x <= max.x; x++)
+            {
+                int row = x + half;
+                int column = y + half;
+                
+                if (column < 0 || row < 0 || column >= settings.chunkSize || row >= settings.chunkSize) return true;
+                
+                if (_collisionValues[column, row]) return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -64,4 +64,9 @@ public class BoundingBox : IBounds
     {
         return $"Min {min} Max {max}";
     }
+
+    public IBounds Clone()
+    {
+        return new BoundingBox(min, max);
+    }
 }

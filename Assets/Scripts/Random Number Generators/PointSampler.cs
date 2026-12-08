@@ -13,7 +13,7 @@ public class PointSampler
     
     public RNG rng;
 
-    public PointSampler(RNG rng, List<SpawnedBounds> existingBounds, PositionSampling method = PositionSampling.Uniform, float mean = 0.5f,
+    public PointSampler(RNG rng, List<SpawnedBounds> existingBounds = null, PositionSampling method = PositionSampling.Uniform, float mean = 0.5f,
         float variance = 0.05f, float minSeparation = 0)
     {
         this.rng = rng;
@@ -24,7 +24,7 @@ public class PointSampler
         _variance = variance;
     }
 
-    public static PointSampler ForRule(SpawnRule rule, RNG rng, List<SpawnedBounds> existingBounds)
+    public static PointSampler ForRule(SpawnRule rule, RNG rng, List<SpawnedBounds> existingBounds = null)
     {
         return new PointSampler(rng, existingBounds, rule.pointSamplingMethod, rule.mean, rule.variance, 
             rule.SamplingPoisson? rule.minimumSeparation : 0f);
@@ -45,7 +45,7 @@ public class PointSampler
             return pos;
         }
         
-        Debug.LogError($"Reached maximum tries, spawning inside bounds");
+        Debug.LogError($"Reached maximum tries for context {bounds.GetCenter()}, spawning inside bounds");
         return Vector2.zero;
     }
 
@@ -62,7 +62,7 @@ public class PointSampler
 
     private bool MinPoissonDistanceCriteria(Vector2 pos)
     {
-        if (_minSeparation <= 0) return true;
+        if (_minSeparation <= 0 || _existingBounds == null) return true;
         
         var minSquared = _minSeparation * _minSeparation;
         foreach (var existing in _existingBounds)
@@ -70,7 +70,7 @@ public class PointSampler
             var dist = (pos - existing.bounds.GetCenter()).sqrMagnitude;
             if (dist <= minSquared)
             {
-                Debug.Log($"min dist {pos} {dist} {minSquared}");
+                // Debug.Log($"min dist {pos} {dist} {minSquared}");
                 return false;
             }
         }

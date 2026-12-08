@@ -41,4 +41,9 @@ public class BoundingCircle : IBounds
         center = newCenter;
         return;
     }
+    
+    public IBounds Clone()
+    {
+        return new BoundingCircle(center, radius);
+    }
 }

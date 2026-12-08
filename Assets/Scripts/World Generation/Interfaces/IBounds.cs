@@ -8,4 +8,5 @@ public interface IBounds
     public Vector2 GetSize();
     public BoundingBox EncaseInRectangle();
     public void AssignNewCenter(Vector2 newCenter);
+    public IBounds Clone();
 }
