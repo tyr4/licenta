@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using Alchemy.Inspector;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -15,6 +16,12 @@ public class RulesetParser : MonoBehaviour
     [SerializeField] private GroundZones groundZones;
     [SerializeField] private int seed; // TODO: change this from script sometime so its random
     [SerializeField] private bool useLabels;
+
+    private enum Pass
+    {
+        Zones,
+        Objects
+    }
     
     private List<SpawnedBounds> _spawnedObjectBounds = new();
     private List<SpawnedBounds> _spawnedAnchorBounds = new();
@@ -48,16 +55,30 @@ public class RulesetParser : MonoBehaviour
     [Button]
     private void OnTilemapGenerationFinished()
     {
-        // TODO: cleanup of spawned objects etc
+        RunRuleParser();
+    }
+
+    private void RunRuleParser()
+    {
         ClearObjectsAndBounds();
-        RunParser(spawnRuleset.spawnRules);
-        // Debug.Log("ran parser");
+        
+        // prep: sort descending by priority
+        var ordered = spawnRuleset.spawnRules
+            .Where(r => r != null)
+            .OrderByDescending(r => r.priority)
+            .ToList();
+
+        // pass 1: spawn all ground zones
+        ParseRuleset(ordered, Pass.Zones);
+        
+        // pass 2: spawn all prefabs, as some may depend on that
+        // clear the already spawned anchors to not have duplicates
+        _spawnedAnchorBounds.Clear();
+        ParseRuleset(ordered, Pass.Objects);
     }
     
-    private void RunParser(List<SpawnRule> rules, IBounds context = null, bool skipAction = false, int depth = 0)
+    private void ParseRuleset(List<SpawnRule> rules, Pass pass, IBounds context = null, int depth = 0)
     {
-        Random.InitState(seed);
-        
         if (context == null)
         {
             _globalWorldSize = GetGlobalWorldSize();
@@ -77,24 +98,26 @@ public class RulesetParser : MonoBehaviour
                 
             foreach (var bounds in anchorBounds)
             {
-                if (!skipAction) HandleAction(rule, bounds.bounds, depth, actionRng);
+                if (rule.ActionGroundZone == (pass == Pass.Zones))
+                {
+                    HandleAction(rule, bounds.bounds, depth, actionRng);
+                }
                 
                 if (!rule.useComboRule) continue;
                 
                 if (rule.comboRules == null || rule.comboRules.Count == 0)
                 {
                     Debug.LogWarning("Using a combo rule but the rule is null or count is 0");
-                    // continue;
                 }
                     
-                RunParser(rule.comboRules, bounds.bounds, skipAction, depth + 1);
+                ParseRuleset(rule.comboRules, pass, bounds.bounds, depth + 1);
             }
         }
     }
     
     private List<SpawnedBounds> ResolveAnchorBounds(SpawnRule rule, IBounds context, int depth, RNG rng)
     {
-        var anchors = PickAnchors(rule);
+        var anchors = PickAnchors(rule, rng);
         var bounds = new List<SpawnedBounds>(Mathf.Max(1, anchors.Count));
         
         // VERY IMPORTANT TO SORT THIS TO SPAWN FIXED POINTS FIRST
@@ -120,7 +143,7 @@ public class RulesetParser : MonoBehaviour
         return bounds;
     }
     
-    private List<Anchor> PickAnchors(SpawnRule rule)
+    private List<Anchor> PickAnchors(SpawnRule rule, RNG rng)
     {
         var result = new List<Anchor>();
         
@@ -144,7 +167,7 @@ public class RulesetParser : MonoBehaviour
 
         amount = Mathf.Clamp(amount, 0, rule.anchors.Count);
         
-        var indices = UniqueIndices(0, rule.anchors.Count, amount);
+        var indices = UniqueIndices(0, rule.anchors.Count, amount, rng);
         if (indices == null) return result;
         
         for (int i = 0; i < amount; i++)
@@ -187,7 +210,7 @@ public class RulesetParser : MonoBehaviour
 
     private void HandleAction(SpawnRule rule, IBounds bounds, int depth, RNG rng)
     {
-        var count = rule.ActionLandmark? 1 : rule.spawnCount;
+        var count = rule.ActionLandmark? 1 : rng.Range(rule.spawnCount.x, rule.spawnCount.y);
 
         switch (rule.action)
         {
@@ -205,12 +228,12 @@ public class RulesetParser : MonoBehaviour
                      make an outer box where they can spawn, larger than the bounding one,
                      and limit spawning only there for the effect of objects spawning close together
                     */
-                    var choice = Random.Range(0, rule.prefabs.Count);
+                    var choice = rng.Range(0, rule.prefabs.Count);
                     var prefab = rule.prefabs[choice];
 
                     if (!prefab) continue;
                     
-                    var spawned = SpawnPrefab(prefab, bounds, depth, sampler);
+                    var spawned = SpawnPrefab(rule, prefab, bounds, depth, sampler);
                 }
 
                 break;
@@ -225,7 +248,7 @@ public class RulesetParser : MonoBehaviour
                 for (int i = 0; i < count; i++)
                 {
                     // uniform mix of zones chosen
-                    var choice = Random.Range(0, rule.possibleZoneChoices.Count);
+                    var choice = rng.Range(0, rule.possibleZoneChoices.Count);
                     var zone = rule.possibleZoneChoices[choice];
 
                     if (zone?.palette is null || !zone.noiseSettings) continue;
@@ -243,7 +266,7 @@ public class RulesetParser : MonoBehaviour
         }
     }
 
-    private GameObject SpawnPrefab(GameObject prefab, IBounds bounds, int depth, PointSampler sampler)
+    private GameObject SpawnPrefab(SpawnRule rule, GameObject prefab, IBounds bounds, int depth, PointSampler sampler)
     {
         IBounds beforeSpawnBounds = null;
         
@@ -259,7 +282,13 @@ public class RulesetParser : MonoBehaviour
             var shape = beforeSpawnBounds.Clone();
             shape.AssignNewCenter(center + shape.GetCenter());
 
-            return !stageGenerator.IsBlocked(shape) && !OverlapsShape(shape, _spawnedObjectBounds, depth);
+
+            var existsPalette = rule.allowedPalettes != null && rule.allowedPalettes.Count > 0;
+            
+            return !OverlapsShape(shape, _spawnedObjectBounds, depth)
+                   && stageGenerator.IsOnTileType(shape, rule.allowedTiles) 
+                   && ((existsPalette && stageGenerator.IsOnPalette(shape, rule.allowedPalettes))  || !stageGenerator.IsBlocked(shape))
+                   && _globalWorldSize.Contains(center);
         }
         
         var spawnPoint = sampler.SimulateInsideBounds(bounds, depth, AcceptPrefab);
@@ -334,7 +363,7 @@ public class RulesetParser : MonoBehaviour
         return false;
     }
 
-    private int[] UniqueIndices(int minInclusive, int maxExclusive, int count)
+    private int[] UniqueIndices(int minInclusive, int maxExclusive, int count, RNG rng)
     {
         int size = maxExclusive - minInclusive;
         if (count < 0 || count > size)
@@ -351,7 +380,7 @@ public class RulesetParser : MonoBehaviour
 
         for (int i = 0; i < count; i++)
         {
-            int j = Random.Range(i, size);
+            int j = rng.Range(i, size);
             (pool[i], pool[j]) = (pool[j], pool[i]);
         }
 
@@ -368,10 +397,14 @@ public class RulesetParser : MonoBehaviour
     
     private void ClearObjectsAndBounds()
     {
-        foreach (Transform spawned in stageGenerator.GetPrefabContainer().transform)
+        var container = stageGenerator.GetPrefabContainer();
+        
+        for (int i = container.transform.childCount - 1; i >= 0; i--)
         {
-            if (Application.isPlaying) Destroy(spawned.gameObject);
-            else DestroyImmediate(spawned.gameObject);
+            var child = container.transform.GetChild(i);
+            
+            if (Application.isPlaying) Destroy(child.gameObject);
+            else DestroyImmediate(child.gameObject);
         }
         
         _spawnedObjects.Clear();
@@ -415,10 +448,9 @@ public class RulesetParser : MonoBehaviour
 
         if (_currentHash != hash)
         {
-            ClearObjectsAndBounds();
             _currentHash = hash;
 
-            RunParser(spawnRuleset.spawnRules);
+            RunRuleParser();
 
             _gizmosBounds.Clear();
             _gizmosBounds.AddRange(_spawnedAnchorBounds);

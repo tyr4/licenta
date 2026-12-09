@@ -13,6 +13,36 @@ MonoBehaviour:
   m_Name: Spawn Rule
   m_EditorClassIdentifier: Assembly-CSharp::SpawnRuleset
   spawnRules:
+  - ruleDescription: apa pe toata mapa
+    priority: 5
+    useAnchors: 1
+    anchorFilter: 0
+    anchorAmount: 0
+    anchors:
+    - ignoreDepth: 0
+      type: 7
+      direction: 0
+      width: 257.1
+      height: 259.71
+      radius: 0
+      offset: {x: 0, y: 0}
+    action: 3
+    allowedTiles: 
+    allowedPalettes: []
+    prefabs: []
+    pointSamplingMethod: 2
+    spawnCount: {x: 18, y: 28}
+    minimumSeparation: 3
+    mean: 0.5
+    variance: 0.01
+    zoneWidth: {x: 23, y: 31}
+    zoneHeight: {x: 24, y: 31}
+    possibleZoneChoices:
+    - palette: {fileID: 11400000, guid: dfa0fb1cbb0f0a949a9145ff7144ad8c, type: 2}
+      noiseSettings: {fileID: 11400000, guid: 882ed6d844ac93f40af7101cf7c897e4, type: 2}
+    useComboRule: 0
+    comboRules:
+    - rid: 5616823341632454750
   - ruleDescription: 
     priority: 0
     useAnchors: 1
@@ -27,10 +57,12 @@ MonoBehaviour:
       radius: 0
       offset: {x: 0, y: 0}
     action: 0
+    allowedTiles: 
+    allowedPalettes: []
     prefabs:
     - {fileID: 3037040809661626095, guid: 86a6c90221112af448e794aec5a10f82, type: 3}
     pointSamplingMethod: 1
-    spawnCount: 100
+    spawnCount: {x: 0, y: 0}
     minimumSeparation: 0
     mean: 0.44
     variance: 0.02
@@ -58,12 +90,14 @@ MonoBehaviour:
       radius: 5.32
       offset: {x: 0, y: 0}
     action: 0
+    allowedTiles: 
+    allowedPalettes: []
     prefabs:
     - {fileID: 575641676749329088, guid: 467df85f35e05ee49b34eb0914156b76, type: 3}
     - {fileID: 4218351449655133994, guid: 7cc2f63e7f419c84c9f2c093a2466635, type: 3}
     - {fileID: 6700251550205631837, guid: 3458bc35917ed0b47abf00aca511b8f8, type: 3}
     pointSamplingMethod: 1
-    spawnCount: 33
+    spawnCount: {x: 0, y: 0}
     minimumSeparation: 2
     mean: 0
     variance: 0
@@ -90,9 +124,11 @@ MonoBehaviour:
       radius: 38.6
       offset: {x: 80.9, y: 28.43}
     action: 0
+    allowedTiles: 
+    allowedPalettes: []
     prefabs: []
     pointSamplingMethod: 0
-    spawnCount: 0
+    spawnCount: {x: 0, y: 0}
     minimumSeparation: 0
     mean: 0
     variance: 0
@@ -100,34 +136,6 @@ MonoBehaviour:
     zoneHeight: {x: 0, y: 0}
     possibleZoneChoices: []
     useComboRule: 1
-    comboRules:
-    - rid: 5616823341632454750
-  - ruleDescription: apa pe toata mapa
-    priority: 5
-    useAnchors: 1
-    anchorFilter: 0
-    anchorAmount: 0
-    anchors:
-    - ignoreDepth: 0
-      type: 7
-      direction: 0
-      width: 257.1
-      height: 259.71
-      radius: 0
-      offset: {x: 0, y: 0}
-    action: 3
-    prefabs: []
-    pointSamplingMethod: 3
-    spawnCount: 148
-    minimumSeparation: 3
-    mean: 0.5
-    variance: 0.03
-    zoneWidth: {x: 12, y: 20}
-    zoneHeight: {x: 5, y: 12}
-    possibleZoneChoices:
-    - palette: {fileID: 11400000, guid: 59f9c90213a25ec43bfa2547775162a9, type: 2}
-      noiseSettings: {fileID: 11400000, guid: 882ed6d844ac93f40af7101cf7c897e4, type: 2}
-    useComboRule: 0
     comboRules:
     - rid: 5616823341632454750
   references:
@@ -150,9 +158,11 @@ MonoBehaviour:
           radius: 0
           offset: {x: 0, y: 0}
         action: 0
+        allowedTiles: 
+        allowedPalettes: []
         prefabs: []
         pointSamplingMethod: 0
-        spawnCount: 0
+        spawnCount: {x: 0, y: 0}
         minimumSeparation: 0
         mean: 0
         variance: 0
@@ -178,9 +188,11 @@ MonoBehaviour:
           radius: 11.25
           offset: {x: 0, y: 0}
         action: 0
+        allowedTiles: 
+        allowedPalettes: []
         prefabs: []
         pointSamplingMethod: 0
-        spawnCount: 0
+        spawnCount: {x: 0, y: 0}
         minimumSeparation: 0
         mean: 0
         variance: 0
@@ -207,9 +219,11 @@ MonoBehaviour:
           radius: 10.95
           offset: {x: -12.5, y: -12.3}
         action: 0
+        allowedTiles: 
+        allowedPalettes: []
         prefabs: []
         pointSamplingMethod: 0
-        spawnCount: 0
+        spawnCount: {x: 0, y: 0}
         minimumSeparation: 0
         mean: 0
         variance: 0
@@ -235,9 +249,11 @@ MonoBehaviour:
           radius: 4.68
           offset: {x: 0, y: 0}
         action: 3
+        allowedTiles: 
+        allowedPalettes: []
         prefabs: []
         pointSamplingMethod: 0
-        spawnCount: 0
+        spawnCount: {x: 0, y: 0}
         minimumSeparation: 0
         mean: 0
         variance: 0
@@ -270,10 +286,13 @@ MonoBehaviour:
           radius: 14.4
           offset: {x: 0, y: 0}
         action: 1
+        allowedTiles: 00000000
+        allowedPalettes:
+        - {fileID: 11400000, guid: 59f9c90213a25ec43bfa2547775162a9, type: 2}
         prefabs:
         - {fileID: 3037040809661626095, guid: 86a6c90221112af448e794aec5a10f82, type: 3}
         pointSamplingMethod: 2
-        spawnCount: 125
+        spawnCount: {x: 60, y: 87}
         minimumSeparation: 0
         mean: 0
         variance: 0

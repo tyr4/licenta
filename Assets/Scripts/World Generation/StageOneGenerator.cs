@@ -357,13 +357,13 @@ public class StageOneGenerator : MonoBehaviour
     {
         if (_collisionValues == null) return false;
         
+        _groundZones.EnsureBaked();
         var box = bounds.EncaseInRectangle();
 
         var min = collisionTilemap.WorldToCell(box.min);
         var max = collisionTilemap.WorldToCell(box.max - new Vector2(0.001f, 0.001f));
         var half = settings.chunkSize / 2;
         
-        Debug.Log($"box {box} cell min {min} cell max {max} collision len {_collisionValues.Length}");
         for (int y = min.y; y <= max.y; y++)
         {
             for (int x = min.x; x <= max.x; x++)
@@ -378,5 +378,82 @@ public class StageOneGenerator : MonoBehaviour
         }
 
         return false;
+    }
+
+    public bool IsOnTileType(IBounds bounds, List<TileType> types)
+    {
+        if (_tileValues == null) return false;
+        if (types == null || types.Count == 0) return true;
+        
+        var box = bounds.EncaseInRectangle();
+
+        var min = _tilemap.WorldToCell(box.min);
+        var max = _tilemap.WorldToCell(box.max - new Vector2(0.001f, 0.001f));
+        var half = settings.chunkSize / 2;
+        
+        for (int y = min.y; y <= max.y; y++)
+        {
+            for (int x = min.x; x <= max.x; x++)
+            {
+                int row = x + half;
+                int column = y + half;
+                
+                if (column < 0 || row < 0 || column >= settings.chunkSize || row >= settings.chunkSize) return true;
+
+                int ok = 0;
+                foreach (var type in types)
+                {
+                    if (_tileValues[column, row] == type)
+                    {
+                        ok = 1;
+                        break;
+                    }
+                }
+
+                if (ok == 0) return false;
+            }
+        }
+
+        return true;
+    }
+
+    public bool IsOnPalette(IBounds bounds, List<Palette> palettes)
+    {        
+        if (_tileValues == null || _groundZones == null) return false;
+        if (palettes == null || palettes.Count == 0) return true;
+
+        _groundZones.EnsureBaked();
+        var box = bounds.EncaseInRectangle();
+
+        var min = _tilemap.WorldToCell(box.min);
+        var max = _tilemap.WorldToCell(box.max - new Vector2(0.001f, 0.001f));
+        var half = settings.chunkSize / 2;
+        
+        for (int y = min.y; y <= max.y; y++)
+        {
+            for (int x = min.x; x <= max.x; x++)
+            {
+                int row = x + half;
+                int column = y + half;
+                
+                if (column < 0 || row < 0 || column >= settings.chunkSize || row >= settings.chunkSize) return true;
+
+                int ok = 0;
+                foreach (var palette in palettes)
+                {
+                    var pos = _tilemap.GetCellCenterWorld(new Vector3Int(x, y, 0));
+                    if (_groundZones.SamplePalette(pos) == palette)
+                    {
+                        ok = 1;
+                        break;
+                    }
+                }
+
+                if (ok == 0) return false;
+            }
+        }
+
+        return true;
+        
     }
 }

@@ -46,6 +46,8 @@ public class GroundZones : MonoBehaviour
     private int _maskSignature;
     private int _bytesWidth, _bytesHeight;
     private Vector2 _bytesWorldMin;
+    private bool _dirty;
+    private bool _syncReadback;
 
     private int _width, _height;
     private Vector2 _worldMin, _worldSize;
@@ -267,7 +269,9 @@ public class GroundZones : MonoBehaviour
         
         int w = _width, h  = _height;
         var rt = _maskRT;
-        AsyncGPUReadback.Request(_maskRT, 0, req =>
+        var min = _worldMin;
+
+        void Store(AsyncGPUReadbackRequest req)
         {
             if (req.hasError || rt != _maskRT) return;
 
@@ -280,13 +284,34 @@ public class GroundZones : MonoBehaviour
             _maskBytes = bytes;
             _bytesWidth = w;
             _bytesHeight = h;
-            _bytesWorldMin = _worldMin;
+            _bytesWorldMin = min;
             
             OnGroundZonesUpdated?.Invoke();
-        });
+        }
+
+        if (_syncReadback)
+        {
+            var req = AsyncGPUReadback.Request(_maskRT, 0);
+            req.WaitForCompletion();
+            Store(req);
+        }
+        else
+        {
+            AsyncGPUReadback.Request(_maskRT, 0, Store);
+        }
         
         Shader.SetGlobalTexture(ZoneMaskTex, _maskRT);
         Shader.SetGlobalVector(ZoneMaskWorld, new Vector4(_worldMin.x, _worldMin.y, _worldSize.x, _worldSize.y));
+    }
+
+    public void EnsureBaked()
+    {
+        if (!_dirty) return;
+
+        _dirty = false;
+        _syncReadback = true;
+        Apply(true);
+        _syncReadback = false;
     }
 
     private void RebuildTexture(List<Palette> paletteList)
@@ -370,32 +395,39 @@ public class GroundZones : MonoBehaviour
         return _bytesWorldMin + new Vector2(x + 0.5f, y + 0.5f) / texels;
     }
     
-    public bool SampleMask(Vector2 world, float threshold = 0.5f)
+    public Palette SamplePalette(Vector2 world, float threshold = 0.5f)
     {
-        if (_maskBytes == null || _filteredPalettes == null) return false;
+        if (_maskBytes == null || _filteredPalettes == null) return null;
         
         var t = WorldToTexel(world);
-        if (t.x < 0 || t.y < 0 || t.x >= _bytesWidth || t.y >= _bytesHeight) return false;
+        if (t.x < 0 || t.y < 0 || t.x >= _bytesWidth || t.y >= _bytesHeight) return null;
 
         for (int i = _filteredPalettes.Count - 1; i >= 0; i--)
         {
             var value = _maskBytes[i][t.y * _bytesWidth + t.x] / 255f;
 
-            if (value >= threshold) return _filteredPalettes[i].hasCollision;
+            if (value >= threshold) return _filteredPalettes[i];
         }
 
-        return false;
+        return null;
     }
 
+    public bool SampleMask(Vector2 world, float threshold = 0.5f)
+    {
+        var palette = SamplePalette(world, threshold);
+
+        return palette && palette.hasCollision;
+    }
     public void AddZone(Zone zone)
     {
         zones.Add(zone);
-        // Apply(true);
+        _dirty = true;
     }
 
     public void ClearZones()
     {
         zones.Clear();
-        // Apply(true);
+        _maskBytes = null;
+        _dirty = true;
     }
 }

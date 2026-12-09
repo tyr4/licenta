@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 [Serializable]
 public class SpawnRule
 {
-    [HideInInspector] private string _stableId;
+    private string _stableId;
     public string StableId => _stableId;
     
     public string ruleDescription;
@@ -33,7 +33,12 @@ public class SpawnRule
     // [HorizontalLine(0.812f, 0.153f, 0.153f)]
     public SpawnAction action;
     
-    [FormerlySerializedAs("prefab")]
+    [TabGroup("Tab", "Actions")]
+    [Indent] [ShowIf(nameof(ActionNonGroundZone))] public List<TileType> allowedTiles;
+   
+    [TabGroup("Tab", "Actions")]
+    [Indent] [ShowIf(nameof(ActionNonGroundZone))] public List<Palette> allowedPalettes;
+    
     [TabGroup("Tab", "Actions")]
     [Indent] [PreviewField(128)] [ShowIf(nameof(ActionNonGroundZone))] public List<GameObject> prefabs;
     
@@ -42,7 +47,7 @@ public class SpawnRule
     [Indent] [ShowIf(nameof(AnyAction))] public PositionSampling pointSamplingMethod;
     
     [TabGroup("Tab", "Actions")]
-    [Indent(2)] [ShowIf(nameof(AnySamplingAndNonLandmark))] public int spawnCount;
+    [Indent(2)] [ShowIf(nameof(AnySamplingAndNonLandmark))] [MinMaxSlider(1, 100)] public Vector2Int spawnCount;
     
     // poisson disk parameters
     [TabGroup("Tab", "Actions")]
