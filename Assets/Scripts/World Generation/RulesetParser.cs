@@ -28,8 +28,12 @@ public class RulesetParser : MonoBehaviour
     private List<GameObject> _spawnedObjects = new();
     
     private List<SpawnedBounds> _gizmosBounds = new();
-    private BoundingBox _globalWorldSize;
+    private BoundingBox _globalWorldBox;
 
+    private int _omittedPrefabs;
+    private int _omittedZones;
+    private int _omittedAnchors;
+    
     private int _lastSeed;
     
     private void Awake()
@@ -67,7 +71,7 @@ public class RulesetParser : MonoBehaviour
             .Where(r => r != null)
             .OrderByDescending(r => r.priority)
             .ToList();
-
+        
         // pass 1: spawn all ground zones
         ParseRuleset(ordered, Pass.Zones);
         
@@ -75,14 +79,26 @@ public class RulesetParser : MonoBehaviour
         // clear the already spawned anchors to not have duplicates
         _spawnedAnchorBounds.Clear();
         ParseRuleset(ordered, Pass.Objects);
+        
+        groundZones.EnsureBaked();
+        Debug.Log($"Omitted prefabs: {_omittedPrefabs}, zones {_omittedZones}, anchors: {_omittedAnchors}");
+      
+        int gc0 = System.GC.CollectionCount(0);
+        Debug.Log($"GC collections: {System.GC.CollectionCount(0) - gc0}, " +
+                  $"heap: {System.GC.GetTotalMemory(false) / (1024 * 1024)} MB");
+#if UNITY_EDITOR
+        _gizmosBounds.Clear();
+        _gizmosBounds.AddRange(_spawnedAnchorBounds);
+        _gizmosBounds.AddRange(_spawnedObjectBounds);
+#endif
     }
     
     private void ParseRuleset(List<SpawnRule> rules, Pass pass, IBounds context = null, int depth = 0)
     {
         if (context == null)
         {
-            _globalWorldSize = GetGlobalWorldSize();
-            context = _globalWorldSize;
+            _globalWorldBox = GetGlobalWorldSize();
+            context = _globalWorldBox;
         }
         
         // TODO: sort this by priority
@@ -125,16 +141,17 @@ public class RulesetParser : MonoBehaviour
 
         if (anchors.Count == 0)
         {
-            var anchorBounds = new SpawnedBounds(context, depth);
+            var anchorBounds = new SpawnedBounds(context, depth, SpawnedType.Anchor);
             bounds.Add(anchorBounds);
-            _spawnedAnchorBounds.Add(anchorBounds);
+            // _spawnedAnchorBounds.Add(anchorBounds);
             
             return bounds;
         }
 
         foreach (var anchor in anchors)
         {
-            var anchorBounds = GenerateAnchorBounds(anchor, context, depth, rng);
+            var anchorBounds = GenerateAnchorBounds(anchor, context, depth, rule.forceAnchorsSpawn, rng);
+            if (anchorBounds == null) continue;
             
             bounds.Add(anchorBounds);
             _spawnedAnchorBounds.Add(anchorBounds);
@@ -179,7 +196,7 @@ public class RulesetParser : MonoBehaviour
         return result;
     }
     
-    private SpawnedBounds GenerateAnchorBounds(Anchor anchor, IBounds context, int depth, RNG rng)
+    private SpawnedBounds GenerateAnchorBounds(Anchor anchor, IBounds context, int depth, bool forceSpawn, RNG rng)
     {
         Vector2 center;
 
@@ -188,24 +205,35 @@ public class RulesetParser : MonoBehaviour
         else if (anchor.IsRandomCorner)
             center = anchor.GetCornerCenter(context, anchor.GetRandomCornerDirection(rng.NextFloat()));
         else
-            center = PickRandomAnchorCenter(anchor, context, depth, rng);
+        {
+            var result = PickRandomAnchorCenter(anchor, context, depth, out center, forceSpawn, rng);
+            
+            if (!result)
+            {
+                _omittedAnchors++;
+                return null;
+            }      
+        }
         
-        return new SpawnedBounds(anchor.CreateShape(center), depth);
+        // Debug.Log($"SPAWNEZ {center}");
+        return new SpawnedBounds(anchor.CreateShape(center), depth, SpawnedType.Anchor);
     }
 
-    private Vector2 PickRandomAnchorCenter(Anchor anchor, IBounds context, int depth, RNG rng)
+    private bool PickRandomAnchorCenter(Anchor anchor, IBounds context, int depth, out Vector2 anchorCenter, bool forceSpawn, RNG rng)
     {
         bool AcceptAnchor(Vector2 center)
         {
+            if (forceSpawn) return true;
+            
             var shape = anchor.CreateShape(center);
         
             return !OverlapsShape(shape, _spawnedAnchorBounds, depth);
         }
 
         var sampler = new PointSampler(rng, _spawnedAnchorBounds);
-        var center = sampler.SimulateInsideBounds(context, depth, anchor.ignoreDepth? null : AcceptAnchor);
+        var result = sampler.TrySimulateInsideBounds(context, out anchorCenter, depth, anchor.ignoreDepth? null : AcceptAnchor);
 
-        return center;
+        return result;
     }
 
     private void HandleAction(SpawnRule rule, IBounds bounds, int depth, RNG rng)
@@ -234,6 +262,8 @@ public class RulesetParser : MonoBehaviour
                     if (!prefab) continue;
                     
                     var spawned = SpawnPrefab(rule, prefab, bounds, depth, sampler);
+                    if (i % 50 == 0)
+                        Debug.Log($"Spawned {i} / {count} at {Time.realtimeSinceStartup:F2}s");
                 }
 
                 break;
@@ -277,21 +307,29 @@ public class RulesetParser : MonoBehaviour
         
         bool AcceptPrefab(Vector2 center)
         {
+            if (rule.forceActionSpawn) return true;
             if (beforeSpawnBounds == null) return false;
             
             var shape = beforeSpawnBounds.Clone();
             shape.AssignNewCenter(center + shape.GetCenter());
-
-
-            var existsPalette = rule.allowedPalettes != null && rule.allowedPalettes.Count > 0;
+            
+            var existsPaletteRestriction = rule.allowedPalettes is { Count: > 0 };
+            var existsTileRestriction = rule.allowedTiles is { Count: > 0 };
             
             return !OverlapsShape(shape, _spawnedObjectBounds, depth)
-                   && stageGenerator.IsOnTileType(shape, rule.allowedTiles) 
-                   && ((existsPalette && stageGenerator.IsOnPalette(shape, rule.allowedPalettes))  || !stageGenerator.IsBlocked(shape))
-                   && _globalWorldSize.Contains(center);
+                   && (!existsTileRestriction || stageGenerator.IsOnTileType(shape, rule.allowedTiles))
+                   && (existsPaletteRestriction? stageGenerator.IsOnPalette(shape, rule.allowedPalettes) : !stageGenerator.IsBlocked(shape))
+                   && _globalWorldBox.Contains(center);
         }
         
-        var spawnPoint = sampler.SimulateInsideBounds(bounds, depth, AcceptPrefab);
+        var result = sampler.TrySimulateInsideBounds(bounds, out var spawnPoint, depth, AcceptPrefab);
+        if (!result)
+        {
+            _omittedPrefabs++;
+            return null;
+        }
+        
+        // Debug.Log($"SPAWNEZ {spawnPoint}");
         var container = stageGenerator.GetPrefabContainer();
 
         // TODO: change rotation to the objects 3D export in 16 rotations
@@ -300,10 +338,10 @@ public class RulesetParser : MonoBehaviour
         {
             var newBounds = spawnedBounds.GetBounds();
             newBounds.AssignNewCenter(spawnPoint + newBounds.GetCenter());
-            
-            _spawnedObjectBounds.Add(new SpawnedBounds(newBounds, depth));
+            _spawnedObjectBounds.Add(new SpawnedBounds(newBounds, depth, rule.ActionLandmark? SpawnedType.Landmark : SpawnedType.Prefab));
         }
-        
+
+        // Debug.Log($"spawnPoint {spawnPoint}, instance bounds center {spawnedBounds.GetBounds().GetCenter()}");
         _spawnedObjects.Add(spawned);
         return spawned;
     }
@@ -315,8 +353,15 @@ public class RulesetParser : MonoBehaviour
 
         var width = sampler.rng.Range(widthRange.x, widthRange.y);
         var height = sampler.rng.Range(heightRange.x, heightRange.y);
-        var center = sampler.SimulateInsideBounds(bounds);
+        var result = sampler.TrySimulateInsideBounds(bounds, out var center);
         
+        if (!result)
+        {
+            _omittedZones++;
+            return;
+        }
+        
+        // Debug.Log($"SPAWNEZ {center}");
         var box = new BoundingBox(center, width, height);
         var palette = zoneSettings.palette;
         var noise = zoneSettings.noiseSettings;
@@ -411,6 +456,10 @@ public class RulesetParser : MonoBehaviour
         _spawnedAnchorBounds.Clear();
         _spawnedObjectBounds.Clear();
         groundZones.ClearZones();
+
+        _omittedPrefabs = 0;
+        _omittedZones = 0;
+        _omittedAnchors = 0;
     }
 
 #if UNITY_EDITOR
@@ -451,15 +500,11 @@ public class RulesetParser : MonoBehaviour
             _currentHash = hash;
 
             RunRuleParser();
-
-            _gizmosBounds.Clear();
-            _gizmosBounds.AddRange(_spawnedAnchorBounds);
-            _gizmosBounds.AddRange(_spawnedObjectBounds);
         }
         
         foreach (var obj in _gizmosBounds)
         {
-            SetGizmosColorByDepth(obj.depth);
+            SetGizmosColorByObjectType(obj);
             
             switch (obj.bounds)
             {
@@ -485,19 +530,34 @@ public class RulesetParser : MonoBehaviour
         }
     }
 
-    private void SetGizmosColorByDepth(int depth)
+    private void SetGizmosColorByObjectType(SpawnedBounds obj)
     {
-        Color c = depth switch
-        {
-            0 => Color.red,
-            1 => Color.green,
-            2 => Color.cornflowerBlue,
-            3 => Color.blueViolet,
-            4 => Color.darkOrange,
-            _ => Color.blanchedAlmond
-        };
+        Color color;
         
-        Gizmos.color = c;
+        switch (obj.spawnedType)
+        {
+            case SpawnedType.Anchor:
+                color = obj.depth switch
+                {
+                    0 => Color.red,
+                    1 => Color.green,
+                    2 => Color.cornflowerBlue,
+                    3 => Color.orangeRed,
+                    4 => Color.darkOrange,
+                    _ => Color.blanchedAlmond
+                };
+                break;
+
+            case SpawnedType.Prefab:
+                color = Color.gold;
+                break;
+            
+            default:
+                color = Color.white;
+                break;
+        }
+        
+        Gizmos.color = color;
     }
     
     private int ComputeStateHash()

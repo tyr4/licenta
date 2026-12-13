@@ -383,7 +383,7 @@ public class StageOneGenerator : MonoBehaviour
     public bool IsOnTileType(IBounds bounds, List<TileType> types)
     {
         if (_tileValues == null) return false;
-        if (types == null || types.Count == 0) return true;
+        if (types is { Count: 0 }) return false;
         
         var box = bounds.EncaseInRectangle();
 
@@ -420,7 +420,7 @@ public class StageOneGenerator : MonoBehaviour
     public bool IsOnPalette(IBounds bounds, List<Palette> palettes)
     {        
         if (_tileValues == null || _groundZones == null) return false;
-        if (palettes == null || palettes.Count == 0) return true;
+        if (palettes is { Count: 0 }) return false;
 
         _groundZones.EnsureBaked();
         var box = bounds.EncaseInRectangle();

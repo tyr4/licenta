@@ -368,7 +368,7 @@ public class GroundZones : MonoBehaviour
             
             // Gizmos.color = new Color(0.208f, 0.647f, 0.941f, 1f);
 
-            Gizmos.color = zone.palette.hasCollision ? Color.cyan : Color.red;
+            Gizmos.color = zone.palette.hasCollision ? Color.cyan : Color.rebeccaPurple;
             
             Gizmos.DrawWireCube(center, size);
             // Gizmos.color = new Color(0.427f, 0.663f, 0.82f, 0.4f);

@@ -20,10 +20,10 @@ public class ObjectBounds : MonoBehaviour
         switch (boundsType)
         {
             case BoundsType.Rectangle:
-                return rectangle;
+                return rectangle.Clone();
             
             case BoundsType.Circle:
-                return circle;
+                return circle.Clone();
             
             default:
                 return null;

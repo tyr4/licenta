@@ -19,6 +19,9 @@ public class SpawnRule
     
     // anchors
     [TabGroup("Tab", "Anchors")]
+    [Indent] [ShowIf(nameof(UseAnchors))] public bool forceAnchorsSpawn;
+    
+    [TabGroup("Tab", "Anchors")]
     [ValidateInput(nameof(LandmarkMoreThanOneAnchor), "Landmarks can be placed at only one Anchor")]
     [ShowIf(nameof(UseAnchors))] public AnchorFilter anchorFilter;
     
@@ -27,11 +30,14 @@ public class SpawnRule
     
     [TabGroup("Tab", "Anchors")]
     [ShowIf(nameof(UseAnchors))] public List<Anchor> anchors;
-
+    
     // actions
     [TabGroup("Tab", "Actions")]
     // [HorizontalLine(0.812f, 0.153f, 0.153f)]
     public SpawnAction action;
+    
+    [TabGroup("Tab", "Actions")]
+    [Indent] [ShowIf(nameof(ActionNonGroundZone))] public bool forceActionSpawn;
     
     [TabGroup("Tab", "Actions")]
     [Indent] [ShowIf(nameof(ActionNonGroundZone))] public List<TileType> allowedTiles;
@@ -47,7 +53,7 @@ public class SpawnRule
     [Indent] [ShowIf(nameof(AnyAction))] public PositionSampling pointSamplingMethod;
     
     [TabGroup("Tab", "Actions")]
-    [Indent(2)] [ShowIf(nameof(AnySamplingAndNonLandmark))] [MinMaxSlider(1, 100)] public Vector2Int spawnCount;
+    [Indent(2)] [ShowIf(nameof(AnySamplingAndNonLandmark))] [MinMaxSlider(1, 10000)] public Vector2Int spawnCount;
     
     // poisson disk parameters
     [TabGroup("Tab", "Actions")]

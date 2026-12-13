@@ -30,10 +30,10 @@ public class PointSampler
             rule.SamplingPoisson? rule.minimumSeparation : 0f);
     }
     
-    public Vector2 SimulateInsideBounds(IBounds bounds, int depth = 0, Func<Vector2, bool> accept = null)
+    public bool TrySimulateInsideBounds(IBounds bounds, out Vector2 pos, int depth = 0, Func<Vector2, bool> accept = null)
     {
         int maxTries = 100;
-        Vector2 pos;
+        pos = Vector2.zero;
 
         for (int tries = 0; tries < maxTries; tries++)
         {
@@ -42,11 +42,11 @@ public class PointSampler
             if (accept != null && !accept(pos)) continue;
             if (ShouldSkipPoint(pos, bounds, depth)) continue;
 
-            return pos;
+            return true;
         }
         
         Debug.LogError($"Reached maximum tries for context {bounds.GetCenter()}, spawning inside bounds");
-        return Vector2.zero;
+        return false;
     }
 
     private bool ShouldSkipPoint(Vector2 pos, IBounds bounds, int depth)
